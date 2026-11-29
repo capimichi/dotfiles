@@ -2,6 +2,8 @@
 
 > **Skill Personali**: Le skill personali che l'utente gestisce in autonomia si trovano nella directory indicata dalla variabile d'ambiente `$USER_SKILLS_DIR`. Non assumere un percorso fisso: risolvi sempre la directory da `$USER_SKILLS_DIR`. Consulta sempre preventivamente il file `$USER_SKILLS_DIR/README.md` per individuare la skill corretta e i relativi trigger operativi prima di eseguire azioni.
 
+> **Vault Obsidian**: il vault Obsidian si trova nella directory indicata dalla variabile d'ambiente `$OBSIDIAN_VAULT_PATH`. Non usare percorsi assoluti: risolvi sempre la directory da `$OBSIDIAN_VAULT_PATH`.
+
 ## Immagini e contesto visivo
 
 > **Limite immagini**: il modello configurato (DeepRelay / DeepSeek V4.1 Flash) accetta al massimo **16 immagini per richiesta** e a ogni turno viene reinviata l'intera cronologia della sessione. Non leggere quindi più di **16 immagini in totale per sessione**, contando anche quelle già presenti nella conversazione.
