@@ -6,10 +6,10 @@
 export USER_SKILLS_DIR="$HOME/workspace/capimichi-skills"
 # Vault Obsidian (XDG data dir)
 export OBSIDIAN_VAULT_PATH="$HOME/.local/share/obsidian/vault"
-# Paperless-ngx (Bitwarden: "paperless.michelecapicchioni.com capimichi")
-{{- $paperless := (bitwardenFields "item" "28152e5c-412c-4eb6-a569-b30e011c9890") }}
-export PAPERLESS_BASE_URL="{{ $paperless.base_url.value }}"
-export PAPERLESS_API_KEY="{{ $paperless.api_key.value }}"
+# Paperless-ngx (Bitwarden: "paperless.michelecapicchioni.com capimichi", campo "API TOKEN")
+{{- $paperless := (bitwardenFields "item" "25bb63e2-2ce7-41f2-b488-b30e011ce193") }}
+export PAPERLESS_BASE_URL="https://paperless.michelecapicchioni.com"
+export PAPERLESS_API_KEY="{{ (index $paperless "API TOKEN").value }}"
 export PAPERLESS_URL="$PAPERLESS_BASE_URL"
 export PAPERLESS_TOKEN="$PAPERLESS_API_KEY"
 
