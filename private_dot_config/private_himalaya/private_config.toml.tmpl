@@ -21,8 +21,16 @@ default = true
 {{- end }}
 email = {{ $item.login.username | quote }}
 display-name = {{ $acc.displayName | quote }}
+{{- /* Plain-text signature: mail.toml `signature` wins, otherwise signatures/<email>.txt if present */}}
+{{- $sig := "" }}
 {{- if hasKey $acc "signature" }}
-signature = {{ $acc.signature | toJson }}
+{{- $sig = $acc.signature }}
+{{- else }}
+{{- $sigSrc := joinPath $.chezmoi.sourceDir "private_dot_config/private_himalaya/signatures" (printf "%s.txt" $item.login.username) }}
+{{- if stat $sigSrc }}{{ $sig = include $sigSrc | trimSuffix "\n" }}{{ end }}
+{{- end }}
+{{- if $sig }}
+signature = {{ $sig | toJson }}
 signature-delim = "-- \n"
 {{- end }}
 
