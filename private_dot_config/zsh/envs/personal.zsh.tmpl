@@ -76,7 +76,6 @@ export DISCORD_PUBLIC_KEY="{{ (index $discord "PUBLICKEY").value }}"
 # TickTick API (Bitwarden: "ticktick.com")
 {{- $ticktick := (bitwardenFields "item" "a4415a3a-3795-4a01-ae6e-b501006a3492") }}
 export TICKTICK_APIKEY="{{ index $ticktick "APIKEY" "value" }}"
-export TICKTICK_CLI="$USER_SKILLS_DIR/ticktick/scripts/ticktick_cli.py"
 
 # LubeLogger (Bitwarden: "lubelogger.michelecapicchioni.com")
 {{- $lubelogger := (bitwarden "item" "9be82328-e3f7-4be4-8932-b50201308e46") }}
