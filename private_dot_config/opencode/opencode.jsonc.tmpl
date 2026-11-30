@@ -1,5 +1,26 @@
 {
   "$schema": "https://opencode.ai/config.json",
+{{- if eq .environment "work" }}
+  // Work: DeepSeek diretto (provider integrato, chiave da DEEPSEEK_API_KEY)
+  "model": "deepseek/deepseek-flash",
+  "provider": {
+    "deepseek": {
+      "models": {
+        "deepseek-flash": {
+          // Contesto dichiarato ridotto: opencode compatta all'85% del contesto,
+          // quindi 235k -> compaction automatica a ~200k token (il reale e 1M)
+          "limit": {
+            "context": 235000,
+            "output": 32000
+          }
+        }
+      }
+    }
+  },
+  "compaction": {
+    "auto": true
+  }
+{{- else }}
   "provider": {
     "deeprelay": {
       "npm": "@ai-sdk/openai-compatible",
@@ -24,4 +45,5 @@
       }
     }
   }
+{{- end }}
 }
