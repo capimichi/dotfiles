@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Claude Code con DeepSeek Flash tramite un endpoint compatibile Anthropic:
+#   work     -> DeepSeek diretto, chiave DEEPSEEK_API_KEY (work.zsh)
+#   personal -> DeepRelay, chiave DEEPRELAY_API_KEY (personal.zsh)
+# Tutti gli alias e i subagent puntano a Flash.
+# Contesto reale 1M (toglie l'avviso "isn't recognized"), auto-compact a ~200k (finestra 233k meno i 33k di margine di Claude Code).
+set -euo pipefail
+{{ if eq .environment "personal" }}
+KEY_VAR=DEEPRELAY_API_KEY
+BASE_URL=https://api.deeprelay.ai
+MODEL=deeprelay/deepseek-v4.1-flash
+{{- else }}
+KEY_VAR=DEEPSEEK_API_KEY
+BASE_URL=https://api.deepseek.com/anthropic
+MODEL=deepseek-flash
+{{- end }}
+
+if [[ -z "${!KEY_VAR:-}" ]]; then
+  echo "claude-ds: $KEY_VAR non impostata" >&2
+  exit 1
+fi
+
+ANTHROPIC_BASE_URL="$BASE_URL" \
+ANTHROPIC_AUTH_TOKEN="${!KEY_VAR}" \
+ANTHROPIC_MODEL="$MODEL" \
+ANTHROPIC_DEFAULT_MODEL="$MODEL" \
+ANTHROPIC_DEFAULT_OPUS_MODEL="$MODEL" \
+ANTHROPIC_DEFAULT_SONNET_MODEL="$MODEL" \
+ANTHROPIC_DEFAULT_HAIKU_MODEL="$MODEL" \
+CLAUDE_CODE_SUBAGENT_MODEL="$MODEL" \
+CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 \
+CLAUDE_CODE_AUTO_COMPACT_WINDOW=233000 \
+exec claude "$@"
