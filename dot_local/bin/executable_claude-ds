@@ -2,6 +2,7 @@
 # Claude Code con i modelli DeepSeek (endpoint compatibile Anthropic).
 # La chiave arriva da DEEPSEEK_API_KEY (work.zsh, da Bitwarden).
 # Nel selettore /model compaiono solo i due modelli DeepSeek; di default Flash.
+# Contesto reale 1M (toglie l'avviso "isn't recognized"), auto-compact a ~200k (finestra 233k meno i 33k di margine di Claude Code).
 set -euo pipefail
 
 if [[ -z "${DEEPSEEK_API_KEY:-}" ]]; then
@@ -27,4 +28,6 @@ ANTHROPIC_DEFAULT_OPUS_MODEL='deepseek-v4-pro[1m]' \
 ANTHROPIC_DEFAULT_SONNET_MODEL=deepseek-flash \
 ANTHROPIC_DEFAULT_HAIKU_MODEL=deepseek-flash \
 CLAUDE_CODE_SUBAGENT_MODEL=deepseek-flash \
+CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 \
+CLAUDE_CODE_AUTO_COMPACT_WINDOW=233000 \
 exec claude --settings "$SETTINGS" "$@"
