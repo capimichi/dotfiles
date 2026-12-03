@@ -1,7 +1,9 @@
 #!/bin/bash
 # Lanciato da tmux-resurrect al ripristino: riapre la sessione Claude di questo pannello
 key=$(tmux display-message -p -t "$TMUX_PANE" '#{session_name}:#{window_index}.#{pane_index}')
-id=$(awk -v k="$key" '$1==k {print $2}' "$HOME/.local/share/tmux/resurrect/claude_sessions" 2>/dev/null)
+read -r id launcher < <(awk -v k="$key" '$1==k {print $2, $3}' "$HOME/.local/share/tmux/resurrect/claude_sessions" 2>/dev/null)
+# lanciatore salvato (es. claude-ds): solo nomi claude-* presenti nel PATH, altrimenti claude
+[[ "$launcher" =~ ^claude(-[a-z0-9]+)*$ ]] && command -v "$launcher" >/dev/null || launcher=claude
 # togli eventuali --continue/--resume dagli argomenti originali
 args=()
 while [ $# -gt 0 ]; do
@@ -14,6 +16,6 @@ while [ $# -gt 0 ]; do
   shift
 done
 if [ -n "$id" ] && ls "$HOME"/.claude/projects/*/"$id".jsonl >/dev/null 2>&1; then
-  exec claude --resume "$id" "${args[@]}"
+  exec "$launcher" --resume "$id" "${args[@]}"
 fi
-exec claude "${args[@]}"
+exec "$launcher" "${args[@]}"

@@ -1,0 +1,19 @@
+#!/bin/bash
+# chezmoi modify_: ~/.claude/settings.json lo gestisce Claude Code (modello, effort, /config).
+# chezmoi garantisce solo l'hook SessionStart che collega il pannello tmux alla sessione
+# (vedi ~/.config/tmux/scripts/claude-mark-pane). Il resto del file resta com'è.
+# stdin = file attuale (vuoto se non esiste), stdout = file risultante.
+hook='~/.config/tmux/scripts/claude-mark-pane'
+current=$(cat)
+[ -n "$current" ] || current='{}'
+
+# senza jq o con JSON non valido: lascia il file com'è
+if ! command -v jq >/dev/null 2>&1 || ! printf '%s' "$current" | jq -e 'type == "object"' >/dev/null 2>&1; then
+  printf '%s\n' "$current"
+  exit 0
+fi
+
+printf '%s' "$current" | jq --arg cmd "$hook" '
+  if [.hooks.SessionStart[]?.hooks[]?.command] | index($cmd) then .
+  else .hooks.SessionStart += [{"hooks": [{"type": "command", "command": $cmd}]}]
+  end'
