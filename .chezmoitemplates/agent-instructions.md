@@ -7,6 +7,18 @@
 - Se una riga del README corrisponde alla richiesta, leggi `<dir>/SKILL.md` e segui quello.
 - Per creare o modificare una skill segui `$USER_SKILLS_DIR/ADD_SKILL_RULES.md`.
 
+> **Dotfile gestiti da chezmoi**: i file della home sono gestiti con chezmoi e il
+> sorgente è `~/.local/share/chezmoi`. Non modificare mai direttamente i dotfile
+> applicati (`~/.zshrc`, `~/.zshenv`, `~/.gitconfig`, `~/.config/...`, ecc.):
+> le modifiche andrebbero perse al prossimo `chezmoi apply` o creerebbero drift.
+
+- Prima di toccare un file nella home, verifica se è gestito: `chezmoi managed | grep -F <percorso>`.
+- Se è gestito, modifica il **sorgente** con `chezmoi edit <percorso>` (o `chezmoi add <percorso>` se è un file nuovo), poi applica con `chezmoi apply <percorso>`.
+- Se il file è un template (`.tmpl`), modifica il template e i dati (`.chezmoi.toml.tmpl`, `.chezmoidata/`), non il file generato.
+- Non usare `chezmoi apply --force` senza chiedere: può sovrascrivere modifiche manuali.
+- Se un programma esterno riscrive un dotfile (es. un installer o Docker Desktop), reimporta la modifica con `chezmoi re-add <percorso>` invece di editare a mano il file applicato.
+- A fine modifica esegui `chezmoi status` e riporta all'utente eventuali differenze inattese.
+
 {{- if eq .environment "personal" }}
 
 > **Vault Obsidian**: il vault Obsidian si trova nella directory indicata dalla variabile d'ambiente `$OBSIDIAN_VAULT_PATH`. Non usare percorsi assoluti: risolvi sempre la directory da `$OBSIDIAN_VAULT_PATH`.
