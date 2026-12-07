@@ -12,8 +12,8 @@ services:
       # Needed to start/stop containers: this is root-equivalent on the host.
       - /var/run/docker.sock:/var/run/docker.sock
     networks:
-      - proxy
+      - traefik
 
 networks:
-  proxy:
+  traefik:
     external: true

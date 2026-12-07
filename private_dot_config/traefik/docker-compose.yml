@@ -11,7 +11,7 @@ services:
       - --api.dashboard=true
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
-      - --providers.docker.network=proxy
+      - --providers.docker.network=traefik
       - --entryPoints.web.address=:80
       - --entryPoints.websecure.address=:443
       # Sablier plugin: starts containers on demand (v1.6.0 requires Traefik >= v3.8)
@@ -24,14 +24,14 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
-      - proxy
+      - traefik
     labels:
       - traefik.enable=true
-      - traefik.docker.network=proxy
+      - traefik.docker.network=traefik
       - traefik.http.routers.dashboard.rule=Host(`traefik.localhost`)
       - traefik.http.routers.dashboard.entrypoints=web
       - traefik.http.routers.dashboard.service=api@internal
 
 networks:
-  proxy:
+  traefik:
     external: true
