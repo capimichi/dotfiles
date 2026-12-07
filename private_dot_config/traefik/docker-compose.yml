@@ -1,0 +1,37 @@
+name: traefik
+
+services:
+  traefik:
+    image: traefik:v3.8.0
+    container_name: traefik
+    restart: unless-stopped
+    command:
+      - --log.level=INFO
+      - --accesslog=true
+      - --api.dashboard=true
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=proxy
+      - --entryPoints.web.address=:80
+      - --entryPoints.websecure.address=:443
+      # Sablier plugin: starts containers on demand (v1.6.0 requires Traefik >= v3.8)
+      - --experimental.plugins.sablier.moduleName=github.com/sablierapp/sablier-traefik-plugin
+      - --experimental.plugins.sablier.version=v1.6.0
+    ports:
+      # Loopback only: never exposed to the LAN.
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      - traefik.http.routers.dashboard.rule=Host(`traefik.localhost`)
+      - traefik.http.routers.dashboard.entrypoints=web
+      - traefik.http.routers.dashboard.service=api@internal
+
+networks:
+  proxy:
+    external: true

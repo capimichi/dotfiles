@@ -1,0 +1,62 @@
+name: searxng
+
+services:
+  searxng:
+    # Pinned: check https://hub.docker.com/r/searxng/searxng/tags for updates.
+    image: docker.io/searxng/searxng:2026.12.6-fb4f59582
+    container_name: searxng
+    # Sablier owns the lifecycle: do not auto-start on boot.
+    restart: "no"
+    ports:
+      # Only loopback: not reachable from the LAN.
+      - "127.0.0.1:8888:8080"
+    environment:
+      # Values come from the shell environment (chezmoi/Bitwarden), not from .env.
+      SEARXNG_SECRET: "${SEARXNG_SECRET:?SEARXNG_SECRET non impostata}"
+      # Inside the container it must listen on all interfaces for the port
+      # mapping to work; externally it stays bound to 127.0.0.1.
+      SEARXNG_BIND_ADDRESS: "0.0.0.0"
+      SEARXNG_PORT: "8080"
+      SEARXNG_BASE_URL: "http://searxng.localhost/"
+      SEARXNG_LIMITER: "false"
+    volumes:
+      - ./settings.yml:/etc/searxng/settings.yml
+      - searxng-cache:/var/cache/searxng/
+    healthcheck:
+      # Short interval: Sablier waits for "healthy" before releasing the request.
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      # Required so Traefik keeps the config while Sablier has the container stopped.
+      - traefik.docker.allownonrunning=true
+      - sablier.enable=true
+      - sablier.group=search
+      - traefik.http.middlewares.search-sablier.plugin.sablier.group=search
+      - traefik.http.middlewares.search-sablier.plugin.sablier.sablierUrl=http://sablier:10000
+      - traefik.http.middlewares.search-sablier.plugin.sablier.sessionDuration=15m
+      - traefik.http.middlewares.search-sablier.plugin.sablier.blocking.timeout=60s
+      # Two routers: a TLS router is not matched on the plain HTTP entrypoint.
+      - traefik.http.routers.searxng.rule=Host(`searxng.localhost`)
+      - traefik.http.routers.searxng.entrypoints=web
+      - traefik.http.routers.searxng.middlewares=search-sablier
+      - traefik.http.routers.searxng.service=searxng
+      - traefik.http.routers.searxng-tls.rule=Host(`searxng.localhost`)
+      - traefik.http.routers.searxng-tls.entrypoints=websecure
+      - traefik.http.routers.searxng-tls.middlewares=search-sablier
+      - traefik.http.routers.searxng-tls.service=searxng
+      - traefik.http.routers.searxng-tls.tls=true
+      - traefik.http.services.searxng.loadbalancer.server.port=8080
+
+volumes:
+  searxng-cache:
+
+networks:
+  proxy:
+    external: true

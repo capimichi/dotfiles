@@ -6,6 +6,16 @@
 export USER_SKILLS_DIR="$HOME/workspace/capimichi-skills"
 # Vault Obsidian (XDG data dir)
 export OBSIDIAN_VAULT_PATH="$HOME/.local/share/obsidian/vault"
+
+# Stack di ricerca locale (Traefik + Sablier + SearXNG + Crawl4AI)
+export SEARXNG_URL="http://searxng.localhost"
+export CRAWL4AI_URL="http://crawl4ai.localhost"
+# Bitwarden: "crawl4ai.local", campo "api_token"
+{{- $crawl4ai := (bitwardenFields "item" "e5cdca8e-f1f1-4b41-b94e-b5190096857e") }}
+export CRAWL4AI_API_TOKEN="{{ (index $crawl4ai "api_token").value }}"
+# Bitwarden: "searxng.local", campo "secret_key"
+{{- $searxng := (bitwardenFields "item" "829b9e8a-498b-4eb8-8dac-b51900996a20") }}
+export SEARXNG_SECRET="{{ (index $searxng "secret_key").value }}"
 # Paperless-ngx (Bitwarden: "paperless.michelecapicchioni.com capimichi", campo "API TOKEN")
 {{- $paperless := (bitwardenFields "item" "25bb63e2-2ce7-41f2-b488-b30e011ce193") }}
 export PAPERLESS_BASE_URL="https://paperless.michelecapicchioni.com"

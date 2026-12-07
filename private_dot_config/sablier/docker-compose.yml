@@ -1,0 +1,19 @@
+name: sablier
+
+services:
+  sablier:
+    image: sablierapp/sablier:1.22.1
+    container_name: sablier
+    restart: unless-stopped
+    command:
+      - start
+      - --provider.name=docker
+    volumes:
+      # Needed to start/stop containers: this is root-equivalent on the host.
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true

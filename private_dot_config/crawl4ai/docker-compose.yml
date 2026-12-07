@@ -1,0 +1,58 @@
+name: crawl4ai
+
+services:
+  crawl4ai:
+    # Pinned to the version validated here; bump deliberately.
+    image: unclecode/crawl4ai:0.9.6
+    container_name: crawl4ai
+    # Sablier owns the lifecycle: do not auto-start on boot.
+    restart: "no"
+    # Chromium needs more shared memory than the 64MB default.
+    shm_size: "1gb"
+    ports:
+      # Loopback only. It exposes both REST (:11235) and MCP (/mcp/sse).
+      - "127.0.0.1:11235:11235"
+    environment:
+      # Value comes from the shell environment (chezmoi/Bitwarden), not from .env.
+      CRAWL4AI_API_TOKEN: "${CRAWL4AI_API_TOKEN:?CRAWL4AI_API_TOKEN non impostata}"
+    healthcheck:
+      # Short interval: Sablier waits for "healthy" before releasing the request.
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:11235/health')",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxy
+      # Required so Traefik keeps the config while Sablier has the container stopped.
+      - traefik.docker.allownonrunning=true
+      - sablier.enable=true
+      - sablier.group=crawl
+      - traefik.http.middlewares.crawl-sablier.plugin.sablier.group=crawl
+      - traefik.http.middlewares.crawl-sablier.plugin.sablier.sablierUrl=http://sablier:10000
+      - traefik.http.middlewares.crawl-sablier.plugin.sablier.sessionDuration=15m
+      - traefik.http.middlewares.crawl-sablier.plugin.sablier.blocking.timeout=60s
+      # Two routers: a TLS router is not matched on the plain HTTP entrypoint.
+      - traefik.http.routers.crawl4ai.rule=Host(`crawl4ai.localhost`)
+      - traefik.http.routers.crawl4ai.entrypoints=web
+      - traefik.http.routers.crawl4ai.middlewares=crawl-sablier
+      - traefik.http.routers.crawl4ai.service=crawl4ai
+      - traefik.http.routers.crawl4ai-tls.rule=Host(`crawl4ai.localhost`)
+      - traefik.http.routers.crawl4ai-tls.entrypoints=websecure
+      - traefik.http.routers.crawl4ai-tls.middlewares=crawl-sablier
+      - traefik.http.routers.crawl4ai-tls.service=crawl4ai
+      - traefik.http.routers.crawl4ai-tls.tls=true
+      - traefik.http.services.crawl4ai.loadbalancer.server.port=11235
+
+networks:
+  proxy:
+    external: true

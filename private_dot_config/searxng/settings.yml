@@ -1,0 +1,19 @@
+# SearXNG — local instance, minimal config.
+# Docs: https://docs.searxng.org/admin/settings/
+use_default_settings: true
+
+general:
+  instance_name: "searxng-local"
+
+search:
+  safe_search: 0
+  # JSON is required by MCP servers. Without it the API returns 403.
+  formats:
+    - html
+    - json
+
+server:
+  # secret_key comes from SEARXNG_SECRET in .env — keep it out of this file.
+  limiter: false
+  public_instance: false
+  image_proxy: false
