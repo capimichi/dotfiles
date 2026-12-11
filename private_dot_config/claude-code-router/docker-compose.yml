@@ -25,7 +25,7 @@ services:
       # listens only on the container's loopback, and both the published port
       # and Traefik (which connect to the container IP) get ECONNREFUSED.
       CCR_GATEWAY_PORT: "3456"
-    # Optional .env (not managed by chezmoi, keep secrets out of the source):
+    # Optional .env (chezmoi-managed template, secret stored in Bitwarden):
     #   CCR_WEB_AUTH_TOKEN=<token>
     # Without it CCR generates a random UI token at every start, printed in the
     # logs and needed once per browser tab as ?ccr_web_token=... With it, the
