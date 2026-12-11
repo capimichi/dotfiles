@@ -54,6 +54,13 @@ export JARVIS_URL="{{ (index $jarvis.login.uris 0).uri | replace "/login" "" }}"
 export JARVIS_USERNAME="{{ $jarvis.login.username }}"
 export JARVIS_PASSWORD="{{ (index (bitwardenFields "item" "ba7e9a71-d69d-4033-94b8-b9275ea437a1") "password_age").value | b64dec | decrypt }}"
 
+# AI Action — Bitwarden: "AI Action (michele.capicchioni@thespacesm.com)"
+# password cifrata con age (campo password_age), chiave locale ~/.config/chezmoi/key.txt
+{{- $aiaction := (bitwarden "item" "1fc01c75-231e-40fd-bf96-c20eca768855") }}
+export AIACTION_URL="https://aiaction.thespacesm.com"
+export AIACTION_USERNAME="{{ $aiaction.login.username }}"
+export AIACTION_PASSWORD="{{ (index (bitwardenFields "item" "1fc01c75-231e-40fd-bf96-c20eca768855") "password_age").value | b64dec | decrypt }}"
+
 # OpenAI Admin API (Bitwarden: "OpenAI Admin Key per MICHELE LLM")
 {{- $openai := (bitwardenFields "item" "9ccb3ab9-1768-446b-9e69-2731243244fb") }}
 export OPENAI_ADMIN_KEY="{{ index $openai "Admin Key" "value" }}"
