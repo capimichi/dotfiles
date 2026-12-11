@@ -1,27 +1,30 @@
 #!/usr/bin/env bash
-# Claude Code con DeepSeek Flash tramite un endpoint compatibile Anthropic:
+# Claude Code con DeepSeek Flash tramite un endpoint compatibile Anthropic.
+#   personal -> gateway locale Bifrost (http://bifrost.localhost/anthropic):
+#               le chiavi dei provider vivono nel gateway, non nell'ambiente.
+#               Cambiare upstream = cambiare modello, non questo file.
 #   work     -> DeepSeek diretto, chiave DEEPSEEK_API_KEY (work.zsh)
-#   personal -> DeepRelay, chiave DEEPRELAY_API_KEY (personal.zsh)
 # Tutti gli alias e i subagent puntano a Flash.
 # Contesto reale 1M (toglie l'avviso "isn't recognized"), auto-compact a ~200k (finestra 233k meno i 33k di margine di Claude Code).
 set -euo pipefail
 {{ if eq .environment "personal" }}
-KEY_VAR=DEEPRELAY_API_KEY
-BASE_URL=https://api.deeprelay.ai
+# Il gateway non autentica in file-only mode, ma Claude Code vuole comunque un
+# token valorizzato: qualsiasi stringa va bene.
+BASE_URL=http://bifrost.localhost/anthropic
+AUTH_TOKEN=local-gateway
 MODEL=deeprelay/deepseek-v4.1-flash
 {{- else }}
-KEY_VAR=DEEPSEEK_API_KEY
+if [[ -z "${DEEPSEEK_API_KEY:-}" ]]; then
+  echo "claude-ds: DEEPSEEK_API_KEY non impostata" >&2
+  exit 1
+fi
 BASE_URL=https://api.deepseek.com/anthropic
+AUTH_TOKEN="$DEEPSEEK_API_KEY"
 MODEL=deepseek-flash
 {{- end }}
 
-if [[ -z "${!KEY_VAR:-}" ]]; then
-  echo "claude-ds: $KEY_VAR non impostata" >&2
-  exit 1
-fi
-
 ANTHROPIC_BASE_URL="$BASE_URL" \
-ANTHROPIC_AUTH_TOKEN="${!KEY_VAR}" \
+ANTHROPIC_AUTH_TOKEN="$AUTH_TOKEN" \
 ANTHROPIC_MODEL="$MODEL" \
 ANTHROPIC_DEFAULT_MODEL="$MODEL" \
 ANTHROPIC_DEFAULT_OPUS_MODEL="$MODEL" \

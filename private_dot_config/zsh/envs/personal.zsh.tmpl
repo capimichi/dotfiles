@@ -111,11 +111,6 @@ export PERSONAL_DOCTOR="{{ index $profile "doctor" "value" }}"
 {{- $deeprelay := (bitwardenFields "item" "200fb5fa-03d1-405e-88ab-b50800d65e9d") }}
 export DEEPRELAY_API_KEY="{{ (index $deeprelay "APIKEY").value }}"
 
-# Claude Code Router locale (Bitwarden: "claude-code-router locale", campo "key")
-# Token della UI/RPC; lo stesso valore alimenta ~/.config/claude-code-router/.env.
-{{- $ccr := (bitwardenFields "item" "3f6e2483-47a5-445a-8c0d-b51d00a389d4") }}
-export CCR_WEB_AUTH_TOKEN="{{ (index $ccr "key").value }}"
-
 # Eredità ISS San Marino
 export ISS_CODE="$PERSONAL_ISS_CODE"
 export ISS_DOCTOR="$PERSONAL_DOCTOR"

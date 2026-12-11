@@ -1,0 +1,29 @@
+{
+  "$schema": "https://www.getbifrost.ai/schema",
+  "client": {
+    "enable_logging": true,
+    "log_retention_days": 365,
+    "disable_content_logging": true
+  },
+  "providers": {
+    "deeprelay": {
+      "custom_provider_config": {
+        "base_provider_type": "anthropic"
+      },
+      "network_config": {
+        "base_url": "https://api.deeprelay.ai"
+      },
+      "keys": [
+        {
+          "name": "primary",
+          "value": "env.DEEPRELAY_API_KEY",
+          "models": ["*"],
+          "weight": 1.0
+        }
+      ]
+    }
+  },
+  "config_store": {
+    "enabled": false
+  }
+}

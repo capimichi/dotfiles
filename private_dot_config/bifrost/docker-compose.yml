@@ -1,0 +1,61 @@
+name: bifrost
+
+# Gateway LLM locale: un solo base URL per Claude Code, il modello decide
+# l'upstream. La configurazione sta in config.json (source of truth), le chiavi
+# dei provider nell'ambiente (.env generato da chezmoi/Bitwarden).
+
+services:
+  bifrost:
+    # Pinned: bump deliberately after validating the new version.
+    image: maximhq/bifrost:v2.9.1
+    container_name: bifrost
+    # Sulla critical path di Claude Code: sempre su, niente Sablier.
+    restart: unless-stopped
+
+    environment:
+      # I log (token, cache, latenza) vanno su SQLite nel volume: sono la base
+      # del report di fine mese. Il contenuto dei messaggi non viene salvato.
+      BIFROST_LOG_LEVEL: info
+
+    # Chiavi dei provider, referenziate in config.json come "env.NOME".
+    # Fuori da chezmoi: il valore viene dal template private_dot_env.tmpl.
+    env_file:
+      - path: .env
+        required: false
+
+    ports:
+      # Manager UI + API sulla stessa porta. Loopback: il resto passa da Traefik.
+      - "127.0.0.1:8080:8080"
+
+    volumes:
+      # Stato persistente: logs.db (token/cache per richiesta) e cache modelli.
+      - bifrost-data:/app/data
+      # La config è un file versionato, montata read-only sopra il volume.
+      - ./config.json:/app/data/config.json:ro
+
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+    networks:
+      - traefik
+
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      # UI + API: stesso host, stesso servizio. L'app non valida l'Host header.
+      - traefik.http.routers.bifrost.rule=Host(`bifrost.localhost`)
+      - traefik.http.routers.bifrost.entrypoints=web
+      - traefik.http.routers.bifrost.service=bifrost
+      - traefik.http.services.bifrost.loadbalancer.server.port=8080
+
+volumes:
+  bifrost-data:
+    name: bifrost-data
+
+networks:
+  traefik:
+    external: true
