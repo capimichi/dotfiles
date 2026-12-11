@@ -30,6 +30,10 @@ export SOULSYNC_API_KEY="{{ $soulsync.api_key.value }}"
 export STREMIO_EMAIL="capimichi@gmail.com"
 export STREMIO_AUTH_KEY="{{ $stremio.auth_key.value }}"
 
+# TMDB API v3 (Bitwarden: "www.themoviedb.org", campo "APIKEY")
+{{- $tmdb := (bitwardenFields "item" "aab213a6-2537-4a65-9db4-b46100f76212") }}
+export TMDB_API_KEY="{{ (index $tmdb "APIKEY").value }}"
+
 {{- $trakt := (bitwardenFields "item" "e43c526a-9e7c-44c6-957d-b48b00da3e84") }}
 export TRAKT_CLIENT_ID="{{ $trakt.client_id.value }}"
 export TRAKT_CLIENT_SECRET="{{ $trakt.client_secret.value }}"
