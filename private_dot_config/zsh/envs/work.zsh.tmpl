@@ -3,6 +3,12 @@
 # Inserisci qui le configurazioni, proxy o token specifici per il lavoro
 # ==============================================================================
 
+{{- /* Le password personali (Jarvis, AI Action) sono cifrate con age: senza chiave meglio fermarsi subito */}}
+{{- $ageKey := joinPath .chezmoi.homeDir ".config/chezmoi/key.txt" }}
+{{- if not (stat $ageKey) }}
+{{-   fail (printf "\n\nManca la chiave age di chezmoi: %s\nServe per decifrare le password nei campi password_age (Jarvis, AI Action).\nRecuperala dal Bitwarden personale o dal NAS Sviluppo (Tech/Backup/michele/chezmoi-age-key.txt),\nmettila in quel percorso con permessi 600 e rilancia chezmoi apply.\n" $ageKey) }}
+{{- end }}
+
 # Cartella del repo skill (usata nei SKILL.md al posto dei percorsi assoluti)
 export USER_SKILLS_DIR="$HOME/workspace/thespace-skills"
 {{- $cloudflare := (bitwardenFields "item" "ff64c8b1-df9c-4917-8f05-333bfbd3c09a") }}
@@ -53,6 +59,13 @@ export THESPACE_GRID_PASSWORD="{{ $grid.login.password }}"
 export JARVIS_URL="{{ (index $jarvis.login.uris 0).uri | replace "/login" "" }}"
 export JARVIS_USERNAME="{{ $jarvis.login.username }}"
 export JARVIS_PASSWORD="{{ (index (bitwardenFields "item" "ba7e9a71-d69d-4033-94b8-b9275ea437a1") "password_age").value | b64dec | decrypt }}"
+
+# AI Action — Bitwarden: "AI Action (michele.capicchioni@thespacesm.com)"
+# password cifrata con age (campo password_age), chiave locale ~/.config/chezmoi/key.txt
+{{- $aiaction := (bitwarden "item" "1fc01c75-231e-40fd-bf96-c20eca768855") }}
+export AIACTION_URL="https://aiaction.thespacesm.com"
+export AIACTION_USERNAME="{{ $aiaction.login.username }}"
+export AIACTION_PASSWORD="{{ (index (bitwardenFields "item" "1fc01c75-231e-40fd-bf96-c20eca768855") "password_age").value | b64dec | decrypt }}"
 
 # OpenAI Admin API (Bitwarden: "OpenAI Admin Key per MICHELE LLM")
 {{- $openai := (bitwardenFields "item" "9ccb3ab9-1768-446b-9e69-2731243244fb") }}
