@@ -5,6 +5,14 @@
   {{- $mail_backend = .mail_backend -}}
 {{- end -}}
 
+{{- /* Segreti personali negli item Bitwarden dell'org: cifrati con age (chezmoi encrypt),
+       chiave privata in ~/.config/chezmoi/key.txt (non nel repo) */ -}}
+encryption = "age"
+
+[age]
+    identity = "~/.config/chezmoi/key.txt"
+    recipient = "age1vdn67je7v545fktvxvg7axzjfzv6gase9da7gpr8m9g8qzcz5pmqnyhdww"
+
 [data]
     environment = {{ $env | quote }}
     mail_backend = {{ $mail_backend | quote }}
