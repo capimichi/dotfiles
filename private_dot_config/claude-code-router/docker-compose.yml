@@ -1,0 +1,103 @@
+name: claude-code-router
+
+services:
+  ccr:
+    build:
+      context: .
+      args:
+        # Keep in sync with the Dockerfile default.
+        CCR_VERSION: "3.1.6"
+    image: ccr:3.1.6
+    container_name: ccr
+    # The gateway sits on Claude Code's critical path: no Sablier, always up.
+    restart: unless-stopped
+    environment:
+      HOME: /data
+      # Bind the management UI on all interfaces so Traefik can reach it.
+      CCR_WEB_HOST: 0.0.0.0
+      CCR_WEB_PORT: "3458"
+      # The UI validates the Host header (localhost/127.0.0.1 only) and the
+      # Origin of its XHR: Traefik rewrites Host, this allows the real origin.
+      CCR_WEB_ALLOWED_ORIGINS: "http://claude-code-router.localhost,https://claude-code-router.localhost"
+      # The gateway bind address is NOT configurable by env: CCR_GATEWAY_HOST is
+      # ignored by 3.1.6. It lives in the config DB as config.gateway.host
+      # (UI: Settings → Gateway). Must be 0.0.0.0: with 127.0.0.1 the gateway
+      # listens only on the container's loopback, and both the published port
+      # and Traefik (which connect to the container IP) get ECONNREFUSED.
+      CCR_GATEWAY_PORT: "3456"
+    # Optional .env (not managed by chezmoi, keep secrets out of the source):
+    #   CCR_WEB_AUTH_TOKEN=<token>
+    # Without it CCR generates a random UI token at every start, printed in the
+    # logs and needed once per browser tab as ?ccr_web_token=... With it, the
+    # URL/bookmark stays valid across restarts.
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      # Gateway: Claude Code points here (127.0.0.1, not *.localhost: Node
+      # on this Mac cannot resolve *.localhost).
+      - "127.0.0.1:3456:3456"
+      # Management UI, loopback fallback for when Traefik is down.
+      - "127.0.0.1:3458:3458"
+    volumes:
+      - ccr-data:/data
+    healthcheck:
+      # Health on the management UI (3458), not the gateway: the gateway stays
+      # down until a provider with a model is configured, and Traefik 3.8
+      # removes routers of containers marked unhealthy.
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3458/').then(()=>process.exit(0)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - traefik
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik
+      # The app only accepts Host: localhost / 127.0.0.1 / IP literals.
+      - traefik.http.middlewares.ccr-host.headers.customrequestheaders.Host=localhost
+      # CCR has no way to disable the UI token (3.1.6 always generates one when
+      # CCR_WEB_AUTH_TOKEN is unset). Traefik injects it instead, so the browser
+      # never carries it: the entrypoint is loopback-only, the token stays in
+      # .env (interpolated below and by env_file). Empty if .env is missing.
+      - traefik.http.middlewares.ccr-auth.headers.customrequestheaders.x-ccr-web-auth=${CCR_WEB_AUTH_TOKEN:-}
+      # Management UI only (the gateway is used via 127.0.0.1:3456).
+      # .localhost is the canonical name; *.localhost resolves through dnsmasq
+      # for clients that don't special-case it (Node).
+      - traefik.http.routers.ccr.rule=Host(`claude-code-router.localhost`)
+      - traefik.http.routers.ccr.entrypoints=web
+      - traefik.http.routers.ccr.middlewares=ccr-host,ccr-auth
+      - traefik.http.routers.ccr.service=ccr
+      - traefik.http.routers.ccr-tls.rule=Host(`claude-code-router.localhost`)
+      - traefik.http.routers.ccr-tls.entrypoints=websecure
+      - traefik.http.routers.ccr-tls.middlewares=ccr-host,ccr-auth
+      - traefik.http.routers.ccr-tls.tls=true
+      - traefik.http.routers.ccr-tls.service=ccr
+      # Gateway API via Traefik (optional path for clients; the direct
+      # 127.0.0.1:3456 stays published as the no-middleman fallback).
+      # Host(`localhost`) is there so `http://localhost/v1` works without any
+      # /etc/hosts edit, since Node cannot resolve *.localhost alone.
+      - traefik.http.routers.ccr-gw.rule=(Host(`claude-code-router.localhost`) || Host(`localhost`)) && PathPrefix(`/v1`)
+      - traefik.http.routers.ccr-gw.entrypoints=web
+      # Must exceed the UI router's auto-computed priority (rule length), or
+      # /v1/* would be swallowed by the UI router.
+      - traefik.http.routers.ccr-gw.priority=1000
+      - traefik.http.routers.ccr-gw.middlewares=ccr-host
+      - traefik.http.routers.ccr-gw.service=ccr-gw
+      - traefik.http.services.ccr-gw.loadbalancer.server.port=3456
+      - traefik.http.services.ccr.loadbalancer.server.port=3458
+
+volumes:
+  ccr-data:
+    name: ccr-data
+
+networks:
+  traefik:
+    external: true

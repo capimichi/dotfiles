@@ -1,0 +1,22 @@
+name: dnsmasq
+
+services:
+  dnsmasq:
+    # Pinned: bump deliberately after validating the new version.
+    image: 4km3/dnsmasq:2.90-r3
+    container_name: dnsmasq
+    restart: unless-stopped
+    # DNS must be reachable from the host resolver: loopback only.
+    # Docker Desktop can bind port 53 via its privileged helper.
+    ports:
+      - "127.0.0.1:53:53/udp"
+      - "127.0.0.1:53:53/tcp"
+    volumes:
+      - ./dnsmasq.conf:/etc/dnsmasq.conf:ro
+    healthcheck:
+      # Any name in the served zones must come back as 127.0.0.1.
+      test: ["CMD", "nslookup", "health.localhost", "127.0.0.1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
