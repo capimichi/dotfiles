@@ -95,6 +95,11 @@ services:
       - traefik.http.services.ccr.loadbalancer.server.port=3458
 
 volumes:
+  # Holds ~/.claude-code-router/{config.sqlite,app-data}: the whole CCR state,
+  # including provider API keys IN PLAINTEXT in config.sqlite.
+  # Rotating an upstream key is a two-step job: update it in Bitwarden (chezmoi
+  # renders .env/personal.zsh) AND in CCR (UI → provider, or the DB) — chezmoi
+  # never touches config.sqlite.
   ccr-data:
     name: ccr-data
 
