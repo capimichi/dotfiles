@@ -4,7 +4,10 @@
 #               le chiavi dei provider vivono nel gateway, non nell'ambiente.
 #               Cambiare upstream = cambiare modello, non questo file.
 #   work     -> DeepSeek diretto, chiave DEEPSEEK_API_KEY (work.zsh)
-# Tutti gli alias e i subagent puntano a Flash.
+# Tutti gli alias e i subagent puntano allo stesso modello.
+# Modello: default dall'ambiente del gateway, override per invocazione con
+#   CLAUDE_DS_MODEL=deeprelay/deeprelay/glm-5.4 claude-ds
+# (l'ID è <provider del gateway>/<id del provider>, quindi può ripetersi).
 # Contesto reale 1M (toglie l'avviso "isn't recognized"), auto-compact a ~200k (finestra 233k meno i 33k di margine di Claude Code).
 set -euo pipefail
 {{ if eq .environment "personal" }}
@@ -12,7 +15,7 @@ set -euo pipefail
 # token valorizzato: qualsiasi stringa va bene.
 BASE_URL=http://bifrost.localhost/anthropic
 AUTH_TOKEN=local-gateway
-MODEL=deeprelay/deepseek-v4.1-flash
+MODEL=${CLAUDE_DS_MODEL:-deeprelay/deepseek-v4.1-flash}
 {{- else }}
 if [[ -z "${DEEPSEEK_API_KEY:-}" ]]; then
   echo "claude-ds: DEEPSEEK_API_KEY non impostata" >&2
@@ -20,7 +23,7 @@ if [[ -z "${DEEPSEEK_API_KEY:-}" ]]; then
 fi
 BASE_URL=https://api.deepseek.com/anthropic
 AUTH_TOKEN="$DEEPSEEK_API_KEY"
-MODEL=deepseek-flash
+MODEL=${CLAUDE_DS_MODEL:-deepseek-flash}
 {{- end }}
 
 ANTHROPIC_BASE_URL="$BASE_URL" \
