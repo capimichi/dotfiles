@@ -17,8 +17,27 @@
         {
           "name": "primary",
           "value": "env.DEEPRELAY_API_KEY",
-          "models": ["*"],
-          "weight": 1.0
+          "models": [
+            "deepseek-v4.1-flash",
+            "deepseek-v4.1-flash-anthropic",
+            "deeprelay/glm-5.4",
+            "glm-5.4-anthropic"
+          ],
+          "weight": 1.0,
+          "aliases": {
+            "deepseek-v4.1-flash-anthropic": {
+              "model_id": "deeprelay/deepseek-v4.1-flash",
+              "model_name": "deepseek-v4.1-flash",
+              "model_family": "anthropic",
+              "description": "DeepSeek V4.1 Flash (DeepRelay)"
+            },
+            "glm-5.4-anthropic": {
+              "model_id": "deeprelay/glm-5.4",
+              "model_name": "glm-5.4",
+              "model_family": "anthropic",
+              "description": "GLM-5.4 (DeepRelay)"
+            }
+          }
         }
       ]
     }

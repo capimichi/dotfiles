@@ -6,8 +6,8 @@
 #   work     -> DeepSeek diretto, chiave DEEPSEEK_API_KEY (work.zsh)
 # Tutti gli alias e i subagent puntano allo stesso modello.
 # Modello: default dall'ambiente del gateway, override per invocazione con
-#   CLAUDE_DS_MODEL=deeprelay/deeprelay/glm-5.4 claude-ds
-# (l'ID è <provider del gateway>/<id del provider>, quindi può ripetersi).
+#   CLAUDE_DS_MODEL=glm-5.4-anthropic claude-ds
+# Gli alias "<modello>-anthropic" sono definiti in config.json del gateway.
 # Contesto reale 1M (toglie l'avviso "isn't recognized"), auto-compact a ~200k (finestra 233k meno i 33k di margine di Claude Code).
 set -euo pipefail
 {{ if eq .environment "personal" }}
@@ -26,6 +26,10 @@ AUTH_TOKEN="$DEEPSEEK_API_KEY"
 MODEL=${CLAUDE_DS_MODEL:-deepseek-flash}
 {{- end }}
 
+# CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY: il picker /model legge l'elenco
+# dal gateway (/v1/models). Claude Code tiene solo gli ID che contengono
+# "claude" o "anthropic": in config.json i modelli hanno un alias con quel
+# suffisso (es. deepseek-v4.1-flash-anthropic).
 ANTHROPIC_BASE_URL="$BASE_URL" \
 ANTHROPIC_AUTH_TOKEN="$AUTH_TOKEN" \
 ANTHROPIC_MODEL="$MODEL" \
@@ -34,6 +38,7 @@ ANTHROPIC_DEFAULT_OPUS_MODEL="$MODEL" \
 ANTHROPIC_DEFAULT_SONNET_MODEL="$MODEL" \
 ANTHROPIC_DEFAULT_HAIKU_MODEL="$MODEL" \
 CLAUDE_CODE_SUBAGENT_MODEL="$MODEL" \
+CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1 \
 CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 \
 CLAUDE_CODE_AUTO_COMPACT_WINDOW=233000 \
 CLAUDE_LAUNCHER=claude-ds \
