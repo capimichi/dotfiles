@@ -67,6 +67,10 @@ export AIACTION_URL="https://aiaction.thespacesm.com"
 export AIACTION_USERNAME="{{ $aiaction.login.username }}"
 export AIACTION_PASSWORD="{{ (index (bitwardenFields "item" "1fc01c75-231e-40fd-bf96-c20eca768855") "password_age").value | b64dec | decrypt }}"
 
+# CloakBrowser — Bitwarden: "CloakBrowser License Key (michele.capicchioni@thespacesm.com)"
+# licenza cifrata con age (campo license_key_age), chiave locale ~/.config/chezmoi/key.txt
+export CLOAKBROWSER_LICENSE_KEY="{{ (index (bitwardenFields "item" "dc36b117-95d0-4cc4-84ae-4c1314f31e39") "license_key_age").value | b64dec | decrypt }}"
+
 # OpenAI Admin API (Bitwarden: "OpenAI Admin Key per MICHELE LLM")
 {{- $openai := (bitwardenFields "item" "9ccb3ab9-1768-446b-9e69-2731243244fb") }}
 export OPENAI_ADMIN_KEY="{{ index $openai "Admin Key" "value" }}"
