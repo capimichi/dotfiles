@@ -2,7 +2,7 @@
 # tmux-resurrect post-save-all: salva la mappa pannello -> sessione Claude [-> lanciatore]
 # fonte 1: ~/.claude/sessions/<pid>.json (scritto da Claude, campo tmux "sess:@win.%pane")
 # fonte 2: opzione di pannello @claude_session (hook SessionStart claude-mark-pane)
-# lanciatore: opzione di pannello @claude_launcher (es. claude-ds), vuota = claude
+# lanciatore: opzione di pannello @claude_launcher (es. claude-bi), vuota = claude
 dir="$HOME/.local/share/tmux/resurrect"
 live() {
   for f in "$HOME"/.claude/sessions/*.json; do

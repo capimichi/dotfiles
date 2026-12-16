@@ -2,7 +2,7 @@
 # Lanciato da tmux-resurrect al ripristino: riapre la sessione Claude di questo pannello
 key=$(tmux display-message -p -t "$TMUX_PANE" '#{session_name}:#{window_index}.#{pane_index}')
 read -r id launcher < <(awk -v k="$key" '$1==k {print $2, $3}' "$HOME/.local/share/tmux/resurrect/claude_sessions" 2>/dev/null)
-# lanciatore salvato (es. claude-ds): solo nomi claude-* presenti nel PATH, altrimenti claude
+# lanciatore salvato (es. claude-bi): solo nomi claude-* presenti nel PATH, altrimenti claude
 [[ "$launcher" =~ ^claude(-[a-z0-9]+)*$ ]] && command -v "$launcher" >/dev/null || launcher=claude
 # togli eventuali --continue/--resume dagli argomenti originali
 args=()

@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# Claude Code con DeepSeek Flash tramite un endpoint compatibile Anthropic.
-#   personal -> gateway locale Bifrost (http://bifrost.localhost/anthropic):
-#               le chiavi dei provider vivono nel gateway, non nell'ambiente.
-#               Cambiare upstream = cambiare modello, non questo file.
+# Claude Code agganciato a un gateway LLM locale tramite un endpoint compatibile Anthropic.
+#   personal -> gateway Bifrost (http://bifrost.localhost/anthropic):
+#               provider, chiavi e checkpoint vivono nel gateway, non nell'ambiente.
+#               Cambiare upstream o checkpoint = cambiare l'alias in config.json
+#               del gateway, non questo file.
 #   work     -> DeepSeek diretto, chiave DEEPSEEK_API_KEY (work.zsh)
 # Tutti gli alias e i subagent puntano allo stesso modello.
-# Modello: default dall'ambiente del gateway, override per invocazione con
-#   CLAUDE_DS_MODEL=glm-5.4-anthropic claude-ds
-# Gli alias "<modello>-anthropic" sono definiti in config.json del gateway.
+# Modello: alias generico definito in config.json del gateway; override per invocazione con
+#   CLAUDE_BI_MODEL=deepseek-flash-1017-anthropic claude-bi
+# Gli alias "<nome>-anthropic" sono definiti in config.json del gateway.
 # Contesto reale 1M (toglie l'avviso "isn't recognized"), auto-compact a ~200k (finestra 233k meno i 33k di margine di Claude Code).
 set -euo pipefail
 {{ if eq .environment "personal" }}
@@ -15,21 +16,21 @@ set -euo pipefail
 # token valorizzato: qualsiasi stringa va bene.
 BASE_URL=http://bifrost.localhost/anthropic
 AUTH_TOKEN=local-gateway
-MODEL=${CLAUDE_DS_MODEL:-deeprelay/deepseek-v4.1-flash}
+MODEL=${CLAUDE_BI_MODEL:-deepseek-flash-anthropic}
 {{- else }}
 if [[ -z "${DEEPSEEK_API_KEY:-}" ]]; then
-  echo "claude-ds: DEEPSEEK_API_KEY non impostata" >&2
+  echo "claude-bi: DEEPSEEK_API_KEY non impostata" >&2
   exit 1
 fi
 BASE_URL=https://api.deepseek.com/anthropic
 AUTH_TOKEN="$DEEPSEEK_API_KEY"
-MODEL=${CLAUDE_DS_MODEL:-deepseek-flash}
+MODEL=${CLAUDE_BI_MODEL:-deepseek-flash}
 {{- end }}
 
 # CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY: il picker /model legge l'elenco
 # dal gateway (/v1/models). Claude Code tiene solo gli ID che contengono
-# "claude" o "anthropic": in config.json i modelli hanno un alias con quel
-# suffisso (es. deepseek-v4.1-flash-anthropic).
+# "claude" o "anthropic": in config.json gli alias hanno quel suffisso
+# (es. deepseek-flash-anthropic).
 ANTHROPIC_BASE_URL="$BASE_URL" \
 ANTHROPIC_AUTH_TOKEN="$AUTH_TOKEN" \
 ANTHROPIC_MODEL="$MODEL" \
@@ -41,5 +42,5 @@ CLAUDE_CODE_SUBAGENT_MODEL="$MODEL" \
 CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1 \
 CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 \
 CLAUDE_CODE_AUTO_COMPACT_WINDOW=233000 \
-CLAUDE_LAUNCHER=claude-ds \
+CLAUDE_LAUNCHER=claude-bi \
 exec claude "$@"

@@ -19,19 +19,27 @@
           "value": "env.DEEPRELAY_API_KEY",
           "models": [
             "deepseek-v4.1-flash",
-            "deepseek-v4.1-flash-anthropic",
-            "deeprelay/glm-5.4",
-            "glm-5.4-anthropic"
+            "deepseek-v4.1-flash-1214",
+            "glm-5.4",
+            "deepseek-flash-anthropic",
+            "deepseek-flash-1017-anthropic",
+            "glm-anthropic"
           ],
           "weight": 1.0,
           "aliases": {
-            "deepseek-v4.1-flash-anthropic": {
+            "deepseek-flash-anthropic": {
+              "model_id": "deeprelay/deepseek-v4.1-flash-1214",
+              "model_name": "deepseek-v4.1-flash-1214",
+              "model_family": "anthropic",
+              "description": "DeepSeek Flash - checkpoint attivo (1214, in prova)"
+            },
+            "deepseek-flash-1017-anthropic": {
               "model_id": "deeprelay/deepseek-v4.1-flash",
               "model_name": "deepseek-v4.1-flash",
               "model_family": "anthropic",
-              "description": "DeepSeek V4.1 Flash (DeepRelay)"
+              "description": "DeepSeek Flash - checkpoint 1017 (stabile)"
             },
-            "glm-5.4-anthropic": {
+            "glm-anthropic": {
               "model_id": "deeprelay/glm-5.4",
               "model_name": "glm-5.4",
               "model_family": "anthropic",
