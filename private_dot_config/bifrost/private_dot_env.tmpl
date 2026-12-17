@@ -1,4 +1,10 @@
 # Generato da chezmoi — non modificare a mano.
+{{- if eq .environment "work" }}
+# Referenziato da config.json come "env.DEEPSEEK_API_KEY".
+# Bitwarden: "DeepSeek API Key per MICHELE LLM", campo "API Key".
+DEEPSEEK_API_KEY={{ index (bitwardenFields "item" "7a593577-9351-42c8-bc05-fedc323ba122") "API Key" "value" }}
+{{- else }}
 # Referenziato da config.json come "env.DEEPRELAY_API_KEY".
 # Bitwarden: "deeprelay.ai", campo "APIKEY".
 DEEPRELAY_API_KEY={{ (bitwardenFields "item" "200fb5fa-03d1-405e-88ab-b50800d65e9d").APIKEY.value }}
+{{- end }}
