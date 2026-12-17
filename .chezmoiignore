@@ -9,8 +9,6 @@ README.md
 
 {{ if ne .environment "personal" }}
 .config/zsh/envs/personal.zsh
-.config/bifrost
-.config/bifrost/**
 {{ end }}
 
 {{ if ne .environment "work" }}
@@ -20,6 +18,8 @@ README.md
 {{ end }}
 
 {{ if eq .environment "server" }}
+.config/bifrost
+.config/bifrost/**
 .config/ghostty
 .config/aerc
 .config/aerc/**

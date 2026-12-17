@@ -6,6 +6,43 @@
     "disable_content_logging": true
   },
   "providers": {
+{{- if eq .environment "work" }}
+    "deepseek-api": {
+      "custom_provider_config": {
+        "base_provider_type": "anthropic"
+      },
+      "network_config": {
+        "base_url": "https://api.deepseek.com/anthropic"
+      },
+      "keys": [
+        {
+          "name": "primary",
+          "value": "env.DEEPSEEK_API_KEY",
+          "models": [
+            "deepseek-flash",
+            "deepseek-v4-pro",
+            "deepseek-flash-anthropic",
+            "deepseek-pro-anthropic"
+          ],
+          "weight": 1.0,
+          "aliases": {
+            "deepseek-flash-anthropic": {
+              "model_id": "deepseek-flash",
+              "model_name": "deepseek-flash",
+              "model_family": "anthropic",
+              "description": "DeepSeek Flash (API DeepSeek diretta)"
+            },
+            "deepseek-pro-anthropic": {
+              "model_id": "deepseek-v4-pro",
+              "model_name": "deepseek-v4-pro",
+              "model_family": "anthropic",
+              "description": "DeepSeek V4 Pro (API DeepSeek diretta)"
+            }
+          }
+        }
+      ]
+    }
+{{- else }}
     "deeprelay": {
       "custom_provider_config": {
         "base_provider_type": "anthropic"
@@ -49,6 +86,7 @@
         }
       ]
     }
+{{- end }}
   },
   "config_store": {
     "enabled": false
