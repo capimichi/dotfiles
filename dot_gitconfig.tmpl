@@ -16,3 +16,11 @@
 	smudge = git-lfs smudge -- %f
 [include]
 	path = ~/.gitconfig.local
+{{- if eq .chezmoi.os "darwin" }}
+[credential "https://github.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
+{{- end }}
