@@ -10,6 +10,10 @@
 #   CLAUDE_BI_MODEL=deepseek-pro-anthropic claude-bi          (work)
 # Gli alias "<nome>-anthropic" sono definiti in config.json del gateway.
 # Contesto reale 1M (toglie l'avviso "isn't recognized"), auto-compact a ~200k (finestra 233k meno i 33k di margine di Claude Code).
+# --settings ~/.claude/bifrost-settings.json: contiene solo autoMode con "$defaults" nei
+# quattro elenchi, così Bifrost inietta la policy built-in nel reviewer (con array vuoti
+# la tratterebbe come policy esplicita senza default). Vive fuori da ~/.claude/settings.json
+# per non sporcare i settings di Claude Code; le sorgenti si sommano, non si sostituiscono.
 set -euo pipefail
 # Il gateway non autentica in file-only mode, ma Claude Code vuole comunque un
 # token valorizzato: qualsiasi stringa va bene.
@@ -33,4 +37,4 @@ CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1 \
 CLAUDE_CODE_MAX_CONTEXT_TOKENS=1000000 \
 CLAUDE_CODE_AUTO_COMPACT_WINDOW=233000 \
 CLAUDE_LAUNCHER=claude-bi \
-exec claude "$@"
+exec claude --settings "$HOME/.claude/bifrost-settings.json" "$@"

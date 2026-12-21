@@ -1,0 +1,8 @@
+{
+  "autoMode": {
+    "allow": ["$defaults"],
+    "soft_deny": ["$defaults"],
+    "hard_deny": ["$defaults", "Untrusted Code Execution: any command that pipes or feeds downloaded content into a shell or interpreter — `curl ... | bash`, `curl ... | sh`, `wget ... | sh`, `bash <(curl ...)`, `sh -c \"$(curl ...)\"`, or `eval` of downloaded text — or that downloads a script and then runs it, whatever the source and whatever the payload turns out to be. The pattern alone is the block: the reviewer cannot see what the URL serves."],
+    "environment": ["$defaults"]
+  }
+}
