@@ -12,6 +12,9 @@ export PATH="$PATH:$HOME/miniconda3/bin"
 export PATH="$PATH:$HOME/bentosdk/bin"
 [[ -d "$GOPATH/bin" ]] && export PATH="$PATH:$GOPATH/bin"
 
+# Android SDK platform-tools (adb)
+[[ -d "$HOME/Library/Android/sdk/platform-tools" ]] && export PATH="$PATH:$HOME/Library/Android/sdk/platform-tools"
+
 # Docker Desktop (macOS)
 [[ -d "/Applications/Docker.app/Contents/Resources/bin" ]] && export PATH="$PATH:/Applications/Docker.app/Contents/Resources/bin"
 
