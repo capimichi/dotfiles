@@ -1,12 +1,27 @@
+{{- /* Provider LLM primario: le due manopole per ambiente (chezmoi data) confluiscono in un
+       solo $provider. $provider decide chi serve l'alias generico "deepseek-flash-anthropic"
+       (quello usato da claude-bi e dai subagent) e il default dei safeguard; ogni provider
+       configurato porta comunque i propri alias con namespace e la propria coppia di giudici. */ -}}
+{{- $provider := ternary (.work_provider | default "deepseek-api") (.local_provider | default "deeprelay") (eq .environment "work") }}
+{{- $profiles := dict
+      "deeprelay"    (dict "classifier" "deepseek-v4.1-flash-1214" "reviewer" "deepseek-v4.1-flash" "flash" "deepseek-v4.1-flash")
+      "opencode-go"  (dict "classifier" "deepseek-v4.1-flash"      "reviewer" "deepseek-v4.1-flash" "flash" "deepseek-v4.1-flash")
+      "deepseek-api" (dict "classifier" "deepseek-flash"           "reviewer" "deepseek-flash"      "flash" "deepseek-flash") }}
+{{- if not (hasKey $profiles $provider) }}{{ fail (printf "llm provider sconosciuto: %q (attesi: deeprelay, opencode-go, deepseek-api)" $provider) }}{{ end }}
+{{- $p := index $profiles $provider }}
 {
   "$schema": "https://www.getbifrost.ai/schema",
   "client": {
     "enable_logging": true,
     "log_retention_days": 365,
-    "disable_content_logging": true
+    "disable_content_logging": true,
+    "safeguards_classifier": {
+      "classifier": { "provider": "{{ $provider }}", "model": "{{ $p.classifier }}" },
+      "reviewer": { "provider": "{{ $provider }}", "model": "{{ $p.reviewer }}" }
+    }
   },
   "providers": {
-{{- if eq .environment "work" }}
+{{- if eq $provider "deepseek-api" }}
     "deepseek-api": {
       "custom_provider_config": {
         "base_provider_type": "anthropic"
@@ -66,17 +81,28 @@
             "deepseek-v4.1-flash",
             "deepseek-v4.1-flash-1214",
             "glm-5.4",
-            "deepseek-flash-anthropic",
+            "deeprelay-deepseek-flash-anthropic",
             "deepseek-flash-1214-anthropic",
             "glm-anthropic"
+{{- if eq $provider "deeprelay" }},
+            "deepseek-flash-anthropic"
+{{- end }}
           ],
           "weight": 1.0,
           "aliases": {
+{{- if eq $provider "deeprelay" }}
             "deepseek-flash-anthropic": {
               "model_id": "deeprelay/deepseek-v4.1-flash",
               "model_name": "deepseek-v4.1-flash",
               "model_family": "anthropic",
               "description": "DeepSeek Flash - checkpoint attivo (1017, stabile)"
+            },
+{{- end }}
+            "deeprelay-deepseek-flash-anthropic": {
+              "model_id": "deeprelay/deepseek-v4.1-flash",
+              "model_name": "deepseek-v4.1-flash",
+              "model_family": "anthropic",
+              "description": "DeepSeek Flash su DeepRelay (sempre disponibile)"
             },
             "deepseek-flash-1214-anthropic": {
               "model_id": "deeprelay/deepseek-v4.1-flash-1214",
@@ -89,6 +115,48 @@
               "model_name": "glm-5.4",
               "model_family": "anthropic",
               "description": "GLM-5.4 (DeepRelay)"
+            }
+          }
+        }
+      ]
+    },
+    "opencode-go": {
+      "custom_provider_config": {
+        "base_provider_type": "opencode-go"
+      },
+      "network_config": {
+        "base_url": "https://opencode.ai/inference/go"
+      },
+      "safeguards_classifier": {
+        "classifier": { "provider": "opencode-go", "model": "deepseek-v4.1-flash" },
+        "reviewer": { "provider": "opencode-go", "model": "deepseek-v4.1-flash" }
+      },
+      "keys": [
+        {
+          "name": "primary",
+          "value": "env.OPENCODE_API_KEY",
+          "models": [
+            "deepseek-v4.1-flash",
+            "opencode-go-deepseek-flash-anthropic"
+{{- if eq $provider "opencode-go" }},
+            "deepseek-flash-anthropic"
+{{- end }}
+          ],
+          "weight": 1.0,
+          "aliases": {
+{{- if eq $provider "opencode-go" }}
+            "deepseek-flash-anthropic": {
+              "model_id": "deepseek-v4.1-flash",
+              "model_name": "deepseek-v4.1-flash",
+              "model_family": "openai",
+              "description": "Default: DeepSeek V4.1 Flash su OpenCode Go"
+            },
+{{- end }}
+            "opencode-go-deepseek-flash-anthropic": {
+              "model_id": "deepseek-v4.1-flash",
+              "model_name": "deepseek-v4.1-flash",
+              "model_family": "openai",
+              "description": "DeepSeek V4.1 Flash (OpenCode Go)"
             }
           }
         }

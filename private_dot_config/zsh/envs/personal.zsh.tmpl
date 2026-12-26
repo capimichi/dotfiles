@@ -125,3 +125,9 @@ export ISS_FISCAL_CODE="$PERSONAL_FISCAL_CODE"
 {{- $opentodo := (bitwardenFields "item" "b4caddfd-4297-4910-8cff-b528015f26a5") }}
 export OPENTODO_URL="https://opentodo.michelecapicchioni.com"
 export OPENTODO_TOKEN="{{ index $opentodo "TOKEN API" "value" }}"
+
+# OpenCode Go (Bitwarden: "opencode.ai capimichi", campo "API KEY").
+# Usata dal provider opencode-go di Bifrost (via ~/.config/bifrost/.env) e per curl/CLI a mano.
+{{- $opencode := (bitwardenFields "item" "ca437754-c5a7-4376-a27f-b52c009a63f5") }}
+export OPENCODE_API_KEY="{{ index $opencode "API KEY" "value" }}"
+

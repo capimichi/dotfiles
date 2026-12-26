@@ -5,6 +5,18 @@
   {{- $mail_backend = .mail_backend -}}
 {{- end -}}
 
+{{- /* Provider LLM primario: una manopola per ambiente, risolta nei template in un solo
+       $provider (alias generico deepseek-flash-anthropic + safeguards_classifier).
+       Valori noti: deeprelay, opencode-go, deepseek-api. */ -}}
+{{- $local_provider := "deeprelay" -}}
+{{- if hasKey . "local_provider" -}}
+  {{- $local_provider = .local_provider -}}
+{{- end -}}
+{{- $work_provider := "deepseek-api" -}}
+{{- if hasKey . "work_provider" -}}
+  {{- $work_provider = .work_provider -}}
+{{- end -}}
+
 {{- /* Segreti personali negli item Bitwarden dell'org: cifrati con age (chezmoi encrypt),
        chiave privata in ~/.config/chezmoi/key.txt (non nel repo) */ -}}
 encryption = "age"
@@ -16,3 +28,5 @@ encryption = "age"
 [data]
     environment = {{ $env | quote }}
     mail_backend = {{ $mail_backend | quote }}
+    local_provider = {{ $local_provider | quote }}
+    work_provider = {{ $work_provider | quote }}
