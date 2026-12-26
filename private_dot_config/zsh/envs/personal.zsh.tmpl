@@ -121,3 +121,7 @@ export ISS_PHONE="$PERSONAL_PHONE"
 export ISS_EMAIL="$PERSONAL_EMAIL"
 export ISS_FISCAL_CODE="$PERSONAL_FISCAL_CODE"
 
+# OpenTodo (Bitwarden: "opentodo.michelecapicchioni.com capimichi", campo "TOKEN API")
+{{- $opentodo := (bitwardenFields "item" "b4caddfd-4297-4910-8cff-b528015f26a5") }}
+export OPENTODO_URL="https://opentodo.michelecapicchioni.com"
+export OPENTODO_TOKEN="{{ index $opentodo "TOKEN API" "value" }}"
