@@ -5,10 +5,12 @@
 #   Cambiare upstream o checkpoint = cambiare l'alias in config.json del gateway,
 #   non questo file. Upstream: personal -> DeepRelay, work -> API DeepSeek diretta.
 # Tutti gli alias e i subagent puntano allo stesso modello.
-# Modello: alias generico definito in config.json del gateway; override per invocazione con
-#   CLAUDE_BI_MODEL=deepseek-flash-1017-anthropic claude-bi   (personal)
-#   CLAUDE_BI_MODEL=deepseek-pro-anthropic claude-bi          (work)
-# Gli alias "<nome>-anthropic" sono definiti in config.json del gateway.
+# Modello: alias neutro definito in config.json del gateway ("bifrost-anthropic"), che le
+#   manopole chezmoi (local_provider/local_model, work_provider/work_model) puntano al
+#   modello/provider scelto. Cambiare upstream non tocca questo file né le sessioni aperte:
+#   si cambia la manopola, si applica e si ricrea il container Bifrost.
+# Override per invocazione (solo per test, gli alias "<nome>-anthropic" stanno in config.json):
+#   CLAUDE_BI_MODEL=bifrost-anthropic claude-bi
 # Contesto reale 1M (toglie l'avviso "isn't recognized"), auto-compact a ~200k (finestra 233k meno i 33k di margine di Claude Code).
 # --settings ~/.claude/bifrost-settings.json: contiene solo autoMode con "$defaults" nei
 # quattro elenchi, così Bifrost inietta la policy built-in nel reviewer (con array vuoti
@@ -19,12 +21,12 @@ set -euo pipefail
 # token valorizzato: qualsiasi stringa va bene.
 BASE_URL=http://bifrost.localhost/anthropic
 AUTH_TOKEN=local-gateway
-MODEL=${CLAUDE_BI_MODEL:-deepseek-flash-anthropic}
+MODEL=${CLAUDE_BI_MODEL:-bifrost-anthropic}
 
 # CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY: il picker /model legge l'elenco
 # dal gateway (/v1/models). Claude Code tiene solo gli ID che contengono
 # "claude" o "anthropic": in config.json gli alias hanno quel suffisso
-# (es. deepseek-flash-anthropic).
+# (es. bifrost-anthropic).
 ANTHROPIC_BASE_URL="$BASE_URL" \
 ANTHROPIC_AUTH_TOKEN="$AUTH_TOKEN" \
 ANTHROPIC_MODEL="$MODEL" \

@@ -5,16 +5,25 @@
   {{- $mail_backend = .mail_backend -}}
 {{- end -}}
 
-{{- /* Provider LLM primario: una manopola per ambiente, risolta nei template in un solo
-       $provider (alias generico deepseek-flash-anthropic + safeguards_classifier).
+{{- /* Provider e modello esposti a claude-bi: i modelli base sono dichiarati per provider
+       nel template di Bifrost; queste due manopole per ambiente scelgono provider e modello
+       a cui punta l'unico alias neutro "bifrost-anthropic". Cambiare upstream = una riga qui.
        Valori noti: deeprelay, opencode-go, deepseek-api. */ -}}
 {{- $local_provider := "deeprelay" -}}
 {{- if hasKey . "local_provider" -}}
   {{- $local_provider = .local_provider -}}
 {{- end -}}
+{{- $local_model := "deepseek-v4.1-flash" -}}
+{{- if hasKey . "local_model" -}}
+  {{- $local_model = .local_model -}}
+{{- end -}}
 {{- $work_provider := "deepseek-api" -}}
 {{- if hasKey . "work_provider" -}}
   {{- $work_provider = .work_provider -}}
+{{- end -}}
+{{- $work_model := "deepseek-flash" -}}
+{{- if hasKey . "work_model" -}}
+  {{- $work_model = .work_model -}}
 {{- end -}}
 
 {{- /* Segreti personali negli item Bitwarden dell'org: cifrati con age (chezmoi encrypt),
@@ -29,4 +38,6 @@ encryption = "age"
     environment = {{ $env | quote }}
     mail_backend = {{ $mail_backend | quote }}
     local_provider = {{ $local_provider | quote }}
+    local_model = {{ $local_model | quote }}
     work_provider = {{ $work_provider | quote }}
+    work_model = {{ $work_model | quote }}

@@ -1,14 +1,38 @@
-{{- /* Provider LLM primario: le due manopole per ambiente (chezmoi data) confluiscono in un
-       solo $provider. $provider decide chi serve l'alias generico "deepseek-flash-anthropic"
-       (quello usato da claude-bi e dai subagent) e il default dei safeguard; ogni provider
-       configurato porta comunque i propri alias con namespace e la propria coppia di giudici. */ -}}
+{{- /* Modelli base per provider + un unico alias neutro.
+       - I modelli base sono quelli che il provider offre davvero (catalogo qui sotto):
+         compaiono nella allowlist della key e valgono come target dell'alias.
+       - L'alias "bifrost-anthropic" è l'unico nome esposto a claude-bi; viene emesso solo
+         sotto il provider risolto e punta al modello scelto dalle manopole chezmoi
+         (local_provider/local_model, work_provider/work_model). Bifrost legge la config
+         solo al boot: cambiare upstream = apply + recreate del container.
+       - "deepseek-flash-anthropic" resta solo come alias legacy, stesso target, finché
+         le sessioni Claude già aperte non sono state riavviate. */ -}}
 {{- $provider := ternary (.work_provider | default "deepseek-api") (.local_provider | default "deeprelay") (eq .environment "work") }}
-{{- $profiles := dict
-      "deeprelay"    (dict "classifier" "deepseek-v4.1-flash-1214" "reviewer" "deepseek-v4.1-flash" "flash" "deepseek-v4.1-flash")
-      "opencode-go"  (dict "classifier" "deepseek-v4.1-flash"      "reviewer" "deepseek-v4.1-flash" "flash" "deepseek-v4.1-flash")
-      "deepseek-api" (dict "classifier" "deepseek-flash"           "reviewer" "deepseek-flash"      "flash" "deepseek-flash") }}
-{{- if not (hasKey $profiles $provider) }}{{ fail (printf "llm provider sconosciuto: %q (attesi: deeprelay, opencode-go, deepseek-api)" $provider) }}{{ end }}
-{{- $p := index $profiles $provider }}
+{{- $model := ternary (.work_model | default "deepseek-flash") (.local_model | default "deepseek-v4.1-flash") (eq .environment "work") }}
+{{- $catalog := dict
+      "deeprelay" (dict
+         "models" (list "deepseek-v4.1-flash" "deepseek-v4.1-flash-1214" "glm-5.4")
+         "prefix" "deeprelay/"
+         "family" "anthropic"
+         "classifier" "deepseek-v4.1-flash-1214"
+         "reviewer" "deepseek-v4.1-flash")
+      "opencode-go" (dict
+         "models" (list "deepseek-v4.1-flash" "glm-5.4" "qwen3.8-max" "qwen4-max" "qwen3.8-flash")
+         "prefix" ""
+         "family" "openai"
+         "classifier" "deepseek-v4.1-flash"
+         "reviewer" "deepseek-v4.1-flash")
+      "deepseek-api" (dict
+         "models" (list "deepseek-flash" "deepseek-v4-pro")
+         "prefix" ""
+         "family" "anthropic"
+         "classifier" "deepseek-flash"
+         "reviewer" "deepseek-flash") }}
+{{- if not (hasKey $catalog $provider) }}{{ fail (printf "llm provider sconosciuto: %q (attesi: %s)" $provider (join ", " (keys $catalog))) }}{{ end }}
+{{- $p := index $catalog $provider }}
+{{- if not (has $model $p.models) }}{{ fail (printf "modello %q non disponibile per il provider %q (disponibili: %s)" $model $provider (join ", " $p.models)) }}{{ end }}
+{{- $dr := index $catalog "deeprelay" }}
+{{- $go := index $catalog "opencode-go" }}
 {
   "$schema": "https://www.getbifrost.ai/schema",
   "client": {
@@ -37,25 +61,20 @@
         {
           "name": "primary",
           "value": "env.DEEPSEEK_API_KEY",
-          "models": [
-            "deepseek-flash",
-            "deepseek-v4-pro",
-            "deepseek-flash-anthropic",
-            "deepseek-pro-anthropic"
-          ],
+          "models": [{{ range $i, $m := $p.models }}{{ if $i }}, {{ end }}"{{ $m }}"{{ end }}, "bifrost-anthropic", "deepseek-flash-anthropic"],
           "weight": 1.0,
           "aliases": {
-            "deepseek-flash-anthropic": {
-              "model_id": "deepseek-flash",
-              "model_name": "deepseek-flash",
-              "model_family": "anthropic",
-              "description": "DeepSeek Flash (API DeepSeek diretta)"
+            "bifrost-anthropic": {
+              "model_id": "{{ $p.prefix }}{{ $model }}",
+              "model_name": "{{ $model }}",
+              "model_family": "{{ $p.family }}",
+              "description": "Alias unico verso {{ $provider }}: {{ $model }}"
             },
-            "deepseek-pro-anthropic": {
-              "model_id": "deepseek-v4-pro",
-              "model_name": "deepseek-v4-pro",
-              "model_family": "anthropic",
-              "description": "DeepSeek V4 Pro (API DeepSeek diretta)"
+            "deepseek-flash-anthropic": {
+              "model_id": "{{ $p.prefix }}{{ $model }}",
+              "model_name": "{{ $model }}",
+              "model_family": "{{ $p.family }}",
+              "description": "Alias legacy in dismissione verso {{ $provider }}: {{ $model }}"
             }
           }
         }
@@ -70,89 +89,57 @@
         "base_url": "https://api.deeprelay.ai"
       },
       "safeguards_classifier": {
-        "classifier": { "provider": "deeprelay", "model": "deepseek-v4.1-flash-1214" },
-        "reviewer": { "provider": "deeprelay", "model": "deepseek-v4.1-flash" }
+        "classifier": { "provider": "deeprelay", "model": "{{ $dr.classifier }}" },
+        "reviewer": { "provider": "deeprelay", "model": "{{ $dr.reviewer }}" }
       },
       "keys": [
         {
           "name": "primary",
           "value": "env.DEEPRELAY_API_KEY",
-          "models": [
-            "deepseek-v4.1-flash",
-            "deepseek-v4.1-flash-1214",
-            "glm-5.4",
-            "deeprelay-deepseek-flash-anthropic",
-            "deepseek-flash-1214-anthropic",
-            "glm-anthropic"
-{{- if eq $provider "deeprelay" }},
-            "deepseek-flash-anthropic"
-{{- end }}
-          ],
-          "weight": 1.0,
+          "models": [{{ range $i, $m := $dr.models }}{{ if $i }}, {{ end }}"{{ $m }}"{{ end }}{{ if eq $provider "deeprelay" }}, "bifrost-anthropic", "deepseek-flash-anthropic"{{ end }}],
+          "weight": 1.0{{ if eq $provider "deeprelay" }},
           "aliases": {
-{{- if eq $provider "deeprelay" }}
+            "bifrost-anthropic": {
+              "model_id": "{{ $p.prefix }}{{ $model }}",
+              "model_name": "{{ $model }}",
+              "model_family": "{{ $p.family }}",
+              "description": "Alias unico verso {{ $provider }}: {{ $model }}"
+            },
             "deepseek-flash-anthropic": {
-              "model_id": "deeprelay/deepseek-v4.1-flash",
-              "model_name": "deepseek-v4.1-flash",
-              "model_family": "anthropic",
-              "description": "DeepSeek Flash - checkpoint attivo (1017, stabile)"
-            },
-{{- end }}
-            "deeprelay-deepseek-flash-anthropic": {
-              "model_id": "deeprelay/deepseek-v4.1-flash",
-              "model_name": "deepseek-v4.1-flash",
-              "model_family": "anthropic",
-              "description": "DeepSeek Flash su DeepRelay (sempre disponibile)"
-            },
-            "deepseek-flash-1214-anthropic": {
-              "model_id": "deeprelay/deepseek-v4.1-flash-1214",
-              "model_name": "deepseek-v4.1-flash-1214",
-              "model_family": "anthropic",
-              "description": "DeepSeek Flash - checkpoint 1214 (pin per test)"
-            },
-            "glm-anthropic": {
-              "model_id": "deeprelay/glm-5.4",
-              "model_name": "glm-5.4",
-              "model_family": "anthropic",
-              "description": "GLM-5.4 (DeepRelay)"
+              "model_id": "{{ $p.prefix }}{{ $model }}",
+              "model_name": "{{ $model }}",
+              "model_family": "{{ $p.family }}",
+              "description": "Alias legacy in dismissione verso {{ $provider }}: {{ $model }}"
             }
-          }
+          }{{ end }}
         }
       ]
     },
     "opencode-go": {
       "safeguards_classifier": {
-        "classifier": { "provider": "opencode-go", "model": "deepseek-v4.1-flash" },
-        "reviewer": { "provider": "opencode-go", "model": "deepseek-v4.1-flash" }
+        "classifier": { "provider": "opencode-go", "model": "{{ $go.classifier }}" },
+        "reviewer": { "provider": "opencode-go", "model": "{{ $go.reviewer }}" }
       },
       "keys": [
         {
           "name": "primary",
           "value": "env.OPENCODE_API_KEY",
-          "models": [
-            "deepseek-v4.1-flash",
-            "opencode-go-deepseek-flash-anthropic"
-{{- if eq $provider "opencode-go" }},
-            "deepseek-flash-anthropic"
-{{- end }}
-          ],
-          "weight": 1.0,
+          "models": [{{ range $i, $m := $go.models }}{{ if $i }}, {{ end }}"{{ $m }}"{{ end }}{{ if eq $provider "opencode-go" }}, "bifrost-anthropic", "deepseek-flash-anthropic"{{ end }}],
+          "weight": 1.0{{ if eq $provider "opencode-go" }},
           "aliases": {
-{{- if eq $provider "opencode-go" }}
-            "deepseek-flash-anthropic": {
-              "model_id": "deepseek-v4.1-flash",
-              "model_name": "deepseek-v4.1-flash",
-              "model_family": "openai",
-              "description": "Default: DeepSeek V4.1 Flash su OpenCode Go"
+            "bifrost-anthropic": {
+              "model_id": "{{ $p.prefix }}{{ $model }}",
+              "model_name": "{{ $model }}",
+              "model_family": "{{ $p.family }}",
+              "description": "Alias unico verso {{ $provider }}: {{ $model }}"
             },
-{{- end }}
-            "opencode-go-deepseek-flash-anthropic": {
-              "model_id": "deepseek-v4.1-flash",
-              "model_name": "deepseek-v4.1-flash",
-              "model_family": "openai",
-              "description": "DeepSeek V4.1 Flash (OpenCode Go)"
+            "deepseek-flash-anthropic": {
+              "model_id": "{{ $p.prefix }}{{ $model }}",
+              "model_name": "{{ $model }}",
+              "model_family": "{{ $p.family }}",
+              "description": "Alias legacy in dismissione verso {{ $provider }}: {{ $model }}"
             }
-          }
+          }{{ end }}
         }
       ]
     }
