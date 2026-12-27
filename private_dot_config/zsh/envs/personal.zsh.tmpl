@@ -36,7 +36,6 @@ export TMDB_API_KEY="{{ (index $tmdb "APIKEY").value }}"
 
 {{- $trakt := (bitwardenFields "item" "e43c526a-9e7c-44c6-957d-b48b00da3e84") }}
 export TRAKT_CLIENT_ID="{{ $trakt.client_id.value }}"
-export TRAKT_CLIENT_SECRET="{{ $trakt.client_secret.value }}"
 export TRAKT_ACCESS_TOKEN="{{ $trakt.access_token.value }}"
 export TRAKT_REFRESH_TOKEN="{{ $trakt.refresh_token.value }}"
 
