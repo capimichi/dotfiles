@@ -22,4 +22,12 @@
 {{- if eq .environment "personal" }}
 
 > **Vault Obsidian**: il vault Obsidian si trova nella directory indicata dalla variabile d'ambiente `$OBSIDIAN_VAULT_PATH`. Non usare percorsi assoluti: risolvi sempre la directory da `$OBSIDIAN_VAULT_PATH`.
+
+> **Memoria persistente condivisa**: la memoria durevole (preferenze, fatti sul setup, decisioni) sta in `$OBSIDIAN_VAULT_PATH/Agents/Memory/` ed è condivisa tra Claude Code, commandcode e opencode.
+>
+> - L'indice è `MEMORY.md`: una riga per memoria. Leggilo a inizio sessione se non è già nel contesto.
+> - Una memoria = un file `.md`, frontmatter `name`/`description`/`metadata`, link `[[altra-memoria]]`.
+> - Prima di scrivere cerca nell'indice; aggiorna il file esistente invece di duplicare, poi aggiorna `MEMORY.md`.
+> - In Claude Code la cartella è già impostata come `autoMemoryDirectory`: `MEMORY.md` arriva automaticamente.
+> - Non salvare ciò che è già nel repo, in CLAUDE.md o nella conversazione.
 {{- end }}

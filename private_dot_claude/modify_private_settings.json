@@ -1,9 +1,12 @@
 #!/bin/bash
 # chezmoi modify_: ~/.claude/settings.json lo gestisce Claude Code (modello, effort, /config).
 # chezmoi garantisce solo l'hook SessionStart che collega il pannello tmux alla sessione
-# (vedi ~/.config/tmux/scripts/claude-mark-pane). Il resto del file resta com'è.
-# stdin = file attuale (vuoto se non esiste), stdout = file risultante.
+# (vedi ~/.config/tmux/scripts/claude-mark-pane) e, quando il vault Obsidian esiste,
+# autoMemoryDirectory puntato alla memoria condivisa degli agenti. Il resto del file resta com'è.
 hook='~/.config/tmux/scripts/claude-mark-pane'
+vault="${OBSIDIAN_VAULT_PATH:-$HOME/.local/share/obsidian/vault}"
+memdir="$vault/Agents/Memory"
+has_vault=false; [ -d "$vault" ] && has_vault=true
 current=$(cat)
 [ -n "$current" ] || current='{}'
 
@@ -13,7 +16,8 @@ if ! command -v jq >/dev/null 2>&1 || ! printf '%s' "$current" | jq -e 'type == 
   exit 0
 fi
 
-printf '%s' "$current" | jq --arg cmd "$hook" '
-  if [.hooks.SessionStart[]?.hooks[]?.command] | index($cmd) then .
+printf '%s' "$current" | jq --arg cmd "$hook" --arg mem "$memdir" --argjson hasVault "$has_vault" '
+  (if $hasVault then .autoMemoryDirectory = $mem else del(.autoMemoryDirectory) end)
+  | if [.hooks.SessionStart[]?.hooks[]?.command] | index($cmd) then .
   else .hooks.SessionStart += [{"hooks": [{"type": "command", "command": $cmd}]}]
   end'
