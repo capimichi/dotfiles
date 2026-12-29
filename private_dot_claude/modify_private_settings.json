@@ -4,6 +4,7 @@
 # (vedi ~/.config/tmux/scripts/claude-mark-pane) e, quando il vault Obsidian esiste,
 # autoMemoryDirectory puntato alla memoria condivisa degli agenti. Il resto del file resta com'è.
 hook='~/.config/tmux/scripts/claude-mark-pane'
+wait='~/.config/tmux/scripts/claude-waiting'
 vault="${OBSIDIAN_VAULT_PATH:-$HOME/.local/share/obsidian/vault}"
 memdir="$vault/Agents/Memory"
 has_vault=false; [ -d "$vault" ] && has_vault=true
@@ -16,8 +17,17 @@ if ! command -v jq >/dev/null 2>&1 || ! printf '%s' "$current" | jq -e 'type == 
   exit 0
 fi
 
-printf '%s' "$current" | jq --arg cmd "$hook" --arg mem "$memdir" --argjson hasVault "$has_vault" '
+printf '%s' "$current" | jq --arg cmd "$hook" --arg wait "$wait" --arg mem "$memdir" --argjson hasVault "$has_vault" '
   (if $hasVault then .autoMemoryDirectory = $mem else del(.autoMemoryDirectory) end)
   | if [.hooks.SessionStart[]?.hooks[]?.command] | index($cmd) then .
   else .hooks.SessionStart += [{"hooks": [{"type": "command", "command": $cmd}]}]
+  end
+  | if [.hooks.Stop[]?.hooks[]?.command] | index($wait) then .
+  else .hooks.Stop += [{"hooks": [{"type": "command", "command": $wait}]}]
+  end
+  | if [.hooks.UserPromptSubmit[]?.hooks[]?.command] | index($wait) then .
+  else .hooks.UserPromptSubmit += [{"hooks": [{"type": "command", "command": $wait}]}]
+  end
+  | if [.hooks.Notification[]?.hooks[]?.command] | index($wait) then .
+  else .hooks.Notification += [{"matcher": "permission_prompt|idle_prompt|agent_needs_input", "hooks": [{"type": "command", "command": $wait}]}]
   end'

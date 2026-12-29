@@ -1,0 +1,44 @@
+#!/bin/bash
+# Claude Code hooks (Stop, Notification, UserPromptSubmit): segna la finestra tmux
+# come "in attesa dell'utente" (@claude_waiting=1) quando Claude finisce il turno
+# o chiede qualcosa, e toglie il segno quando l'utente invia un nuovo prompt.
+# Il formato della finestra in tmux.conf usa @claude_waiting per il grassetto.
+# Selezione finestra (tmux hook after-select-window / after-select-pane in tmux.conf):
+# guardare una finestra la segna come "letta" (@claude_waiting unset), così tornare
+# altrove non la ri-evidenzia.
+[ -n "$TMUX_PANE" ] || exit 0
+input=$(cat)
+event=$(printf '%s' "$input" | jq -r '.hook_event_name // empty' 2>/dev/null)
+ntype=$(printf '%s' "$input" | jq -r '.notification_type // empty' 2>/dev/null)
+win=$(tmux display-message -p -t "$TMUX_PANE" '#{window_id}' 2>/dev/null) || exit 0
+[ -n "$win" ] || exit 0
+# se la finestra è già quella attiva (la stai guardando) o è mostrata da un client,
+# segna subito come letta: niente giallo su una finestra visibile
+active=$(tmux display-message -p -t "$TMUX_PANE" '#{window_active}' 2>/dev/null)
+is_viewed() {
+  [ "$active" = "1" ] && return 0
+  tmux list-clients -F '#{window_id}' 2>/dev/null | grep -qxF "$win" && return 0
+  return 1
+}
+mark_waiting() {
+  is_viewed && return 0
+  tmux set-option -w -t "$win" @claude_waiting 1
+  tmux refresh-client -S 2>/dev/null
+}
+case "$event" in
+  Stop)
+    mark_waiting
+    ;;
+  Notification)
+    case "$ntype" in
+      permission_prompt|idle_prompt|agent_needs_input)
+        mark_waiting
+        ;;
+    esac
+    ;;
+  UserPromptSubmit)
+    tmux set-option -w -u -t "$win" @claude_waiting 2>/dev/null
+    tmux refresh-client -S 2>/dev/null
+    ;;
+esac
+exit 0
