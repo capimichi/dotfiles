@@ -1,0 +1,11 @@
+# External git repositories cloned by chezmoi.
+
+[".local/share/code-standards"]
+    type = "git-repo"
+    url = "git@github.com:capimichi/code-standards.git"
+    refreshPeriod = "168h"
+
+[".local/share/slim-superpowers"]
+    type = "git-repo"
+    url = "git@github.com:capimichi/slim-superpowers.git"
+    refreshPeriod = "168h"
